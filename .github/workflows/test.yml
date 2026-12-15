@@ -12,7 +12,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Tap this checkout
-        run: brew tap respeak-io/tap "$GITHUB_WORKSPACE"
+        run: |
+          brew tap respeak-io/tap "$GITHUB_WORKSPACE"
+          brew trust --cask respeak-io/tap/episko
 
       - name: Style and audit
         run: |
