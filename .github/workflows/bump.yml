@@ -1,0 +1,45 @@
+name: bump
+
+# Points the cask at the newest Episko release. It runs on a timer instead of
+# being pushed from the release workflow, so the app repo needs no token for this one.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update version and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/respeak-io/episko/releases/latest --jq .tag_name)
+          version=${tag#v}
+          # The release workflow re-uploads the DMG after notarizing it, so a checksum
+          # taken before that run finishes would not match what users download.
+          status=$(gh api "repos/respeak-io/episko/actions/workflows/release.yml/runs?branch=$tag&per_page=1" \
+            --jq '.workflow_runs[0].status // "none"')
+          if [ "$status" != "completed" ]; then
+            echo "release run for $tag is $status, trying again later"
+            exit 0
+          fi
+          dmg="Episko_${version}_aarch64.dmg"
+          gh release download "$tag" -R respeak-io/episko -p "$dmg" -D "$RUNNER_TEMP"
+          sha=$(sha256sum "$RUNNER_TEMP/$dmg" | cut -d' ' -f1)
+          sed -i -E "s/^  version \".*\"/  version \"$version\"/; s/^  sha256 \".*\"/  sha256 \"$sha\"/" Casks/episko.rb
+          if git diff --quiet; then
+            echo "cask is current at $version"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "episko $version"
+          git push

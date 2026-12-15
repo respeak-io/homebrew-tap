@@ -1,0 +1,26 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cask:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tap this checkout
+        run: brew tap respeak-io/tap "$GITHUB_WORKSPACE"
+
+      - name: Style and audit
+        run: |
+          brew style respeak-io/tap/episko
+          brew audit --cask --online respeak-io/tap/episko
+
+      - name: Install and uninstall
+        run: |
+          brew install --cask respeak-io/tap/episko
+          test -d /Applications/Episko.app
+          brew uninstall --cask respeak-io/tap/episko
