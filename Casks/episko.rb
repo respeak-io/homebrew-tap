@@ -5,7 +5,7 @@ cask "episko" do
   url "https://github.com/respeak-io/episko/releases/download/v#{version}/Episko_#{version}_aarch64.dmg",
       verified: "github.com/respeak-io/episko/"
   name "Episko"
-  desc "Run many coding agents at once, each in its own terminal"
+  desc "Desktop workspace for developing with coding agents"
   homepage "https://episko.dev/"
 
   livecheck do
